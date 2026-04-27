@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Deutsch Master Pro | Learn & Quiz</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&family=Tajawal:wght@500;800&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', 'Tajawal', sans-serif; background: #0f172a; color: white; }
+        .card { background: #1e293b; border: 1px solid #334155; border-radius: 24px; }
+        .option-btn { transition: all 0.2s; background: #334155; border: 2px solid transparent; }
+        .option-btn:hover:not(:disabled) { border-color: #3b82f6; background: #475569; transform: scale(1.02); }
+        .correct { background: #16a34a !important; border-color: #22c55e !important; color: white; }
+        .wrong { background: #dc2626 !important; border-color: #ef4444 !important; color: white; }
+        .progress-bar { transition: width 0.4s ease-in-out; }
+        .example-box { background: rgba(59, 130, 246, 0.1); border-right: 4px solid #3b82f6; }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4">
+
+    <div id="app" class="max-w-2xl w-full">
+        <div id="start-screen" class="card p-10 text-center shadow-2xl border-b-4 border-blue-600">
+            <div class="mb-6 inline-block p-4 bg-blue-500/10 rounded-2xl text-5xl animate-pulse">🇩🇪</div>
+            <h1 class="text-4xl font-black mb-2 text-blue-400 italic tracking-tighter">DEUTSCH MASTER</h1>
+            <p class="text-slate-400 mb-8 font-medium">منصة الاختبارات الألمانية المتطورة</p>
+            
+            <div class="grid grid-cols-1 gap-4">
+                <button onclick="prepareQuiz('A1')" class="py-4 bg-blue-600 rounded-xl font-bold hover:bg-blue-700 transition shadow-lg text-white">Level A1 - Grammatik</button>
+                <button onclick="prepareQuiz('A2')" class="py-4 bg-purple-600 rounded-xl font-bold hover:bg-purple-700 transition shadow-lg text-white">Level A2 - Grammatik</button>
+                <button onclick="prepareQuiz('Vocab')" class="py-5 bg-gradient-to-r from-orange-500 to-red-500 rounded-xl font-black hover:from-orange-600 hover:to-red-600 transition shadow-xl text-white">
+                    💡 هيا نتعلم كلمات وجمل جديدة
+                </button>
+            </div>
+        </div>
+
+        <div id="quiz-screen" class="hidden card overflow-hidden shadow-2xl">
+            <div class="h-2 bg-slate-700 w-full"><div id="progress" class="progress-bar h-full bg-blue-500 w-0"></div></div>
+            <div class="p-8">
+                <div class="flex justify-between items-center mb-6 text-sm font-bold text-slate-500 uppercase tracking-widest">
+                    <span id="category-label">LEVEL</span>
+                    <span id="counter">Q: 1/10</span>
+                </div>
+
+                <div id="question-container" class="mb-8">
+                    <h2 id="question-text" class="text-2xl font-bold leading-relaxed text-white"></h2>
+                    <div id="info-box" class="hidden mt-4 p-4 example-box rounded-lg">
+                        <span class="text-xs font-bold text-blue-400 uppercase block mb-1">Beispiel (مثال):</span>
+                        <p id="info-text" class="text-slate-300 italic text-lg"></p>
+                    </div>
+                </div>
+
+                <div id="options" class="grid gap-3"></div>
+                
+                <div id="feedback" class="mt-8 p-4 rounded-xl hidden text-center font-bold animate-bounce"></div>
+                
+                <button id="next-btn" onclick="nextQuestion()" class="hidden w-full mt-6 bg-white text-black py-4 rounded-xl font-black text-lg hover:bg-slate-200 transition shadow-lg">
+                    السؤال التالي →
+                </button>
+            </div>
+        </div>
+
+        <div id="end-screen" class="hidden card p-10 text-center">
+            <div class="text-7xl mb-4">🎉</div>
+            <h2 class="text-3xl font-bold mb-2">ممتاز! أنهيت التدريب</h2>
+            <p id="final-score" class="text-xl text-slate-400 mb-8"></p>
+            <button onclick="location.reload()" class="w-full bg-blue-600 py-4 rounded-xl font-bold hover:bg-blue-700 transition">العودة للقائمة الرئيسية</button>
+        </div>
+    </div>
+
+    <script src="database.js"></script>
+
+    <script>
+        let currentSet = [];
+        let index = 0;
+        let score = 0;
+
+        // دالة خلط عشوائي احترافية
+        function shuffle(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
+
+        function prepareQuiz(cat) {
+            if (typeof allQuestions === 'undefined') {
+                alert("خطأ: لم يتم العثور على ملف database.js");
+                return;
+            }
+
+            // نأخذ نسخة من الأسئلة ونخلطها
+            let fullList = [...allQuestions[cat]];
+            // نختار 20 سؤال عشوائي لكل حصة تدريبية لضمان عدم الملل
+            currentSet = shuffle(fullList).slice(0, 20); 
+            
+            index = 0;
+            score = 0;
+            document.getElementById('category-label').innerText = (cat === 'Vocab') ? "مفردات وجمل" : "Grammatik " + cat;
+            document.getElementById('start-screen').classList.add('hidden');
+            document.getElementById('quiz-screen').classList.remove('hidden');
+            render();
+        }
+
+        function render() {
+            const q = currentSet[index];
+            document.getElementById('counter').innerText = `السؤال: ${index + 1}/${currentSet.length}`;
+            document.getElementById('question-text').innerText = q.q;
+            
+            // التعامل مع الـ Info (الجملة التوضيحية)
+            const infoBox = document.getElementById('info-box');
+            if (q.info) {
+                infoBox.classList.remove('hidden');
+                document.getElementById('info-text').innerText = q.info;
+            } else {
+                infoBox.classList.add('hidden');
+            }
+
+            document.getElementById('progress').style.width = `${(index / currentSet.length) * 100}%`;
+            
+            const optDiv = document.getElementById('options');
+            optDiv.innerHTML = '';
+            
+            // خلط الخيارات
+            let shuffledOptions = shuffle([...q.o]);
+
+            shuffledOptions.forEach(opt => {
+                const b = document.createElement('button');
+                b.className = "option-btn p-5 rounded-2xl text-left font-bold text-lg border-l-4 border-transparent";
+                b.innerText = opt;
+                b.onclick = () => check(b, opt, q.a);
+                optDiv.appendChild(b);
+            });
+
+            document.getElementById('feedback').classList.add('hidden');
+            document.getElementById('next-btn').classList.add('hidden');
+        }
+
+        function check(btn, sel, correct) {
+            const buttons = document.querySelectorAll('.option-btn');
+            buttons.forEach(b => b.disabled = true);
+            
+            const feed = document.getElementById('feedback');
+            feed.classList.remove('hidden');
+
+            if (sel === correct) {
+                btn.classList.add('correct');
+                feed.innerText = "أحسنت! إجابة صحيحة ✅";
+                feed.className = "mt-8 p-4 rounded-xl text-center font-bold bg-green-900/30 text-green-400 border border-green-500/50";
+                score++;
+            } else {
+                btn.classList.add('wrong');
+                feed.innerHTML = `للأسف خطأ! ❌ الإجابة الصحيحة هي: <br><span class="text-2xl">${correct}</span>`;
+                feed.className = "mt-8 p-4 rounded-xl text-center font-bold bg-red-900/30 text-red-400 border border-red-500/50";
+                
+                buttons.forEach(b => {
+                    if(b.innerText === correct) b.classList.add('correct');
+                });
+            }
+            document.getElementById('next-btn').classList.remove('hidden');
+        }
+
+        function nextQuestion() {
+            index++;
+            if (index < currentSet.length) {
+                render();
+            } else {
+                finish();
+            }
+        }
+
+        function finish() {
+            document.getElementById('quiz-screen').classList.add('hidden');
+            document.getElementById('end-screen').classList.remove('hidden');
+            const percent = Math.round((score / currentSet.length) * 100);
+            document.getElementById('final-score').innerHTML = `لقد أجبت على <b>${score}</b> من أصل <b>${currentSet.length}</b><br>نسبة النجاح: ${percent}%`;
+            document.getElementById('progress').style.width = "100%";
+        }
+    </script>
+</body>
+</html>
